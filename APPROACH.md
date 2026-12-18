@@ -1,17 +1,15 @@
-# Approach note
+# Approach Note – Smart Roster Management System
 
-The hard part is not drawing a calendar but deciding who covers what when offs, leave and client calendars collide.
+The main challenge in roster management is not displaying a calendar. It is deciding who should cover each process when employee availability, weekly offs, planned leave and client-specific working calendars overlap.
 
-- **Model:** employees link to processes (not just brands) through assignments marked primary or backup.
-- **Generate:** an optimisation model (OR-Tools CP-SAT) treats rest, absence and capacity as fixed rules, and
-  coverage as the dominant goal, so an impossible month still produces a roster with its gaps named.
-- **Validate:** separate code re-checks whatever is stored, including manual edits.
-- **Shifts and fairness:** each process has a shift and nobody works two shifts in a day. Missed preferences cost
-  more each time they hit the same person, so they are shared out.
-- **Approval:** pod leads sign off their pod's schedule; any later change withdraws that approval; publishing needs all.
-- **Change:** regeneration keeps past days and manual edits, and moves as little else as possible.
-- **Architecture:** React front end, FastAPI service that also serves it, SQLite. One container to deploy.
+- **Data model:** Employees are linked to processes through assignments marked as primary or backup. This supports both dedicated brand ownership and shared process coverage.
+- **Roster generation:** Google OR-Tools CP-SAT is used to optimise monthly schedules. The model considers employee availability, workload capacity, shift compatibility and weekly rest while prioritising required coverage. If full coverage is not possible, the system can still produce a roster and report the remaining gaps.
+- **Validation:** A separate validation layer checks the generated roster and manual changes, identifying coverage gaps and scheduling conflicts.
+- **Shifts and preferences:** The scheduler considers process shifts and limits employees to one shift per day. Missed preferred weekly offs carry increasing penalties to encourage fairer distribution.
+- **Approval workflow:** Pod leads review and approve their pod's roster. Changes invalidate existing approvals, and publishing requires all required approvals.
+- **Regeneration:** When a roster is regenerated, past dates and manual edits are preserved while the optimiser attempts to minimise unnecessary changes.
+- **Architecture:** The application uses React and Tailwind CSS for the frontend, FastAPI for backend services, SQLite for data storage, and OR-Tools for scheduling. It is packaged as a single deployable container.
 
-**Why not a greedy script?** A day off chosen early can strand a brand later in the week. A solver weighs the whole
-month at once. The trade-off is that its choices are harder to explain, which is why the validator and
-"Find cover" describe results in plain terms.
+### Why use optimisation instead of a greedy approach?
+
+A greedy scheduler makes decisions one at a time. Assigning an employee to one process early in the week could leave another brand without coverage later. CP-SAT evaluates scheduling decisions across the planning horizon, allowing it to balance competing constraints. The separate validator and cover recommendations help make the resulting decisions easier to understand.
